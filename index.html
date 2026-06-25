@@ -30,6 +30,12 @@
         }
     </script>
     <style>
+        body {
+            background-image: url('bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
         .glass-panel {
             background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(10px);
@@ -38,15 +44,16 @@
         }
     </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-slate-100 to-slate-200 text-slate-800 p-4 md:p-8 flex items-center justify-center">
+<body class="min-h-screen text-slate-800 p-2 md:p-8 flex items-center justify-center">
 
     <div class="max-w-4xl w-full glass-panel rounded-2xl overflow-hidden flex flex-col md:flex-row">
         
         <!-- Left Side: Form -->
         <div class="w-full md:w-1/2 p-8 md:p-12 border-b md:border-b-0 md:border-r border-slate-100">
-            <div class="mb-8">
-                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">QR Generator</h1>
-                <p class="text-sm text-slate-500 mt-1">Buat QR Code kustom dengan logo di tengahnya.</p>
+            <div class="mb-8 flex flex-col items-center">
+                <img class="h-[50px]" src="logo.png" alt="" srcset="">
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">QR Code Generator</h1>
+                <p class="text-sm text-slate-500">DPIKSP Project</p>
             </div>
 
             <form id="qrForm" class="space-y-6">
