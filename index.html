@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator - Bank Indonesia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- PyScript -->
+    <link rel="stylesheet" href="https://pyscript.net/releases/2023.11.1/core.css" />
+    <script type="module" src="https://pyscript.net/releases/2023.11.1/core.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-100 to-slate-200 text-slate-800 p-4 md:p-8 flex items-center justify-center">
+
+    <div class="max-w-4xl w-full glass-panel rounded-2xl overflow-hidden flex flex-col md:flex-row">
+        
+        <!-- Left Side: Form -->
+        <div class="w-full md:w-1/2 p-8 md:p-12 border-b md:border-b-0 md:border-r border-slate-100">
+            <div class="mb-8">
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">QR Generator</h1>
+                <p class="text-sm text-slate-500 mt-1">Buat QR Code kustom dengan logo di tengahnya.</p>
+            </div>
+
+            <form id="qrForm" class="space-y-6">
+                <!-- URL Input -->
+                <div>
+                    <label for="qr_data" class="block text-sm font-medium text-slate-700 mb-1">Link URL</label>
+                    <input type="url" id="qr_data" name="qr_data" value="" 
+                        class="w-full px-4 py-3 rounded-lg bg-slate-50 border border-slate-200 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 outline-none transition-all duration-200 text-sm"
+                        placeholder="Contoh: https://www.bi.go.id" required>
+                </div>
+
+                <!-- Logo Input -->
+                <div>
+                    <label for="qr_logo" class="block text-sm font-medium text-slate-700 mb-1">Upload Logo (Opsional)</label>
+                    <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-slate-200 border-dashed rounded-lg hover:border-primary-400 transition-colors bg-slate-50 relative group cursor-pointer" id="dropzone">
+                        <div class="space-y-1 text-center flex flex-col items-center">
+                            <img id="logoPreview" src="" alt="Logo Preview" class="hidden h-16 w-16 object-contain mb-2 rounded shadow-sm border border-slate-200">
+                            <svg id="uploadIcon" class="mx-auto h-12 w-12 text-slate-400 group-hover:text-primary-500 transition-colors" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
+                                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                            <div class="flex text-sm text-slate-600 justify-center w-full">
+                                <label for="qr_logo" class="relative cursor-pointer rounded-md font-medium text-primary-600 hover:text-primary-500 focus-within:outline-none">
+                                    <span>Upload file</span>
+                                    <input id="qr_logo" name="qr_logo" type="file" class="sr-only" accept="image/png, image/jpeg">
+                                </label>
+                                <p class="pl-1">atau drag and drop</p>
+                            </div>
+                            <p class="text-xs text-slate-500" id="fileNameDisplay">PNG, JPG up to 2MB</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Generate Button -->
+                <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-all duration-200 active:scale-[0.98]">
+                    Generate QR Code
+                </button>
+            </form>
+        </div>
+
+        <!-- Right Side: Result -->
+        <div class="w-full md:w-1/2 p-8 md:p-12 bg-slate-50 flex flex-col items-center justify-center min-h-[400px]">
+            
+            <div id="resultContainer" class="flex flex-col items-center justify-center w-full h-full">
+                <!-- Placeholder when empty -->
+                <div id="placeholder" class="text-center flex flex-col items-center">
+                    <div class="w-48 h-48 border-2 border-dashed border-slate-300 rounded-xl flex items-center justify-center mb-4 bg-white">
+                        <svg class="w-12 h-12 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
+                        </svg>
+                    </div>
+                    <p class="text-sm text-slate-500">QR Code akan muncul di sini</p>
+                </div>
+
+                <!-- Actual Result (Hidden by default) -->
+                <div id="qrResult" class="hidden flex flex-col items-center w-full">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-6">
+                        <img id="qrImage" src="" alt="Generated QR Code" class="w-56 h-56 object-contain">
+                    </div>
+                    <div class="flex gap-3 w-full max-w-xs">
+                        <button id="downloadBtn" class="flex-1 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            Download
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        // Update file name when file is selected
+        const fileInput = document.getElementById('qr_logo');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const dropzone = document.getElementById('dropzone');
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                const file = e.target.files[0];
+                fileNameDisplay.textContent = file.name;
+                fileNameDisplay.classList.add('text-primary-600', 'font-medium');
+                
+                // Show logo preview
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const preview = document.getElementById('logoPreview');
+                    preview.src = event.target.result;
+                    preview.classList.remove('hidden');
+                    document.getElementById('uploadIcon').classList.add('hidden');
+                }
+                reader.readAsDataURL(file);
+            } else {
+                fileNameDisplay.textContent = 'PNG, JPG up to 2MB';
+                fileNameDisplay.classList.remove('text-primary-600', 'font-medium');
+                document.getElementById('logoPreview').classList.add('hidden');
+                document.getElementById('logoPreview').src = '';
+                document.getElementById('uploadIcon').classList.remove('hidden');
+            }
+        });
+
+        // Handle Form Submission with Backend -> Now PyScript
+        document.getElementById('qrForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (typeof window.generate_qr_python !== 'function') {
+                alert('Sistem sedang memuat library Python (PyScript). Harap tunggu beberapa detik lalu coba lagi.');
+                return;
+            }
+            
+            const btn = e.target.querySelector('button[type="submit"]');
+            const originalText = btn.textContent;
+            btn.innerHTML = '<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Memproses...';
+            btn.disabled = true;
+
+            try {
+                const qr_data = document.getElementById('qr_data').value || 'https://www.bi.go.id';
+                const file_input = document.getElementById('qr_logo');
+                let file_bytes = null;
+                
+                if (file_input.files.length > 0) {
+                    const array_buffer = await file_input.files[0].arrayBuffer();
+                    file_bytes = new Uint8Array(array_buffer);
+                }
+                
+                // Call Python function directly
+                // We use setTimeout to allow the browser to render the loading spinner
+                await new Promise(resolve => setTimeout(resolve, 50));
+                
+                const base64Str = window.generate_qr_python(qr_data, file_bytes);
+                
+                if (!base64Str) {
+                    throw new Error('Python script failed to generate image');
+                }
+
+                const imageUrl = `data:image/png;base64,${base64Str}`;
+
+                // Display the image
+                document.getElementById('placeholder').classList.add('hidden');
+                document.getElementById('qrResult').classList.remove('hidden');
+                document.getElementById('qrImage').src = imageUrl;
+
+                // Setup Download Button
+                const downloadBtn = document.getElementById('downloadBtn');
+                downloadBtn.onclick = () => {
+                    const a = document.createElement('a');
+                    a.href = imageUrl;
+                    a.download = 'qrcode_logo.png';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                };
+
+            } catch (error) {
+                console.error('Error generating QR Code:', error);
+                alert('Gagal membuat QR Code.');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        });
+    </script>
+    
+    <py-config>
+        packages = ["qrcode", "Pillow"]
+    </py-config>
+    <script type="py">
+        import io
+        import qrcode
+        from PIL import Image
+        import base64
+        from pyscript import window
+
+        def generate_qr_python(qr_data, js_file_bytes):
+            try:
+                qr = qrcode.QRCode(
+                    version=1,
+                    error_correction=qrcode.constants.ERROR_CORRECT_M,
+                    box_size=10,
+                    border=2,
+                )
+                qr.add_data(qr_data)
+                qr.make(fit=True)
+                img = qr.make_image(fill_color="black", back_color="white").convert('RGB')
+
+                if js_file_bytes:
+                    python_bytes = bytes(js_file_bytes)
+                    logo_io = io.BytesIO(python_bytes)
+                    
+                    logo = Image.open(logo_io)
+                    logo = logo.convert("RGBA")
+                    
+                    qr_width, qr_height = img.size
+                    logo_size = int(qr_width * 0.18)
+                    
+                    wpercent = (logo_size / float(logo.size[0]))
+                    hsize = int((float(logo.size[1]) * float(wpercent)))
+                    
+                    try:
+                        resample = Image.Resampling.LANCZOS
+                    except AttributeError:
+                        resample = Image.LANCZOS
+                    logo = logo.resize((logo_size, hsize), resample)
+                    
+                    padding = 12
+                    bg_width = logo.size[0] + (padding * 2)
+                    bg_height = logo.size[1] + (padding * 2)
+                    white_bg = Image.new('RGB', (bg_width, bg_height), 'white')
+                    
+                    white_bg.paste(logo, (padding, padding), mask=logo)
+                    
+                    pos = ((qr_width - bg_width) // 2, (qr_height - bg_height) // 2)
+                    img.paste(white_bg, pos)
+                    
+                img_io = io.BytesIO()
+                img.save(img_io, 'PNG')
+                img_io.seek(0)
+                
+                return base64.b64encode(img_io.getvalue()).decode('utf-8')
+            except Exception as e:
+                print(f"Error in generate_qr_python: {e}")
+                return None
+
+        window.generate_qr_python = generate_qr_python
+    </script>
+</body>
+</html>
